@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leprosy Patient Data Entry Portal</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Professional & Aesthetic UI CSS */
+        :root {
+            --primary-color: #3f51b5; /* Indigo Blue */
+            --secondary-color: #607d8b; /* Blue Gray */
+            --background-color: #f4f7f6; /* Light Off-White */
+            --card-background: #ffffff;
+            --border-radius: 10px;
+            --box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+            --input-focus: #9fa8da; /* Lighter shade for focus */
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 0;
+            color: #34495e; /* Dark Text */
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 25px 0;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+        header h1 { margin: 0; font-weight: 700; }
+        header p { margin: 5px 0 0; font-weight: 300; }
+
+        /* --- Global Card/Panel Styles --- */
+        #patient-form, .data-card {
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 30px;
+            transition: transform 0.3s ease;
+        }
+        #patient-form:hover, .data-card:hover {
+            transform: translateY(-2px);
+        }
+        .data-card h2 {
+            color: var(--primary-color);
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 10px;
+            margin-top: 0;
+            font-weight: 400;
+        }
+
+        .form-group { margin-bottom: 20px; }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: 500; 
+            color: #34495e;
+            font-size: 0.95em;
+        }
+
+        input[type="text"], input[type="number"], input[type="date"], input[type="password"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cfd8dc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input:focus, textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.2);
+            outline: none;
+        }
+
+        /* Specific style adjustments for radio buttons */
+        .radio-group { padding: 5px 0; }
+        .radio-group input[type="radio"] {
+            width: auto;
+            margin-right: 8px;
+        }
+        .radio-group label {
+            display: inline-block;
+            margin-right: 25px;
+            font-weight: 400;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-weight: 500;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .btn:hover { transform: translateY(-1px); }
+
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #303f9f; } 
+        
+        .btn-danger { background-color: #e57373; }
+        .btn-danger:hover { background-color: #d32f2f; }
+        
+        .btn-edit { background-color: #ffb300; color: #343a40; }
+        .btn-edit:hover { background-color: #ff8f00; }
+        
+        .btn-view { background-color: #00bcd4; }
+        .btn-view:hover { background-color: #0097a7; }
+
+        .btn-lg { 
+            padding: 18px 40px; 
+            font-size: 1.1em; 
+            margin-top: 5px;
+        }
+        
+        /* Login Screen Specific Styles */
+        #login-screen {
+            display: flex; 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--primary-color);
+            z-index: 9999; /* Higher Z-index for login */
+            justify-content: center; align-items: center;
+        }
+
+        #login-box {
+            padding: 50px;
+            border-radius: 15px;
+        }
+        #login-box h2 { color: var(--primary-color); }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+            background-color: #e0e0e0; 
+            color: var(--secondary-color);
+            border-radius: var(--border-radius);
+            font-size: 0.85em;
+        }
+
+        /* --- Records Table (In-Page View) --- */
+        #records-section {
+            display: none; 
+            margin-top: 20px;
+        }
+        #patient-table { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin-top: 20px; }
+        #patient-table th, #patient-table td { 
+            padding: 15px; 
+            text-align: left; 
+            font-size: 0.9em;
+            border: none; 
+        }
+        #patient-table th { 
+            background-color: #e3f2fd; 
+            font-weight: 700; 
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+        #patient-list tr {
+            background-color: #fcfcfc;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border-radius: 5px;
+        }
+        #patient-table td button { margin-top: 0; }
+        
+        /* Modal for View Details */
+        .modal {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); /* DARKER background for visibility */
+            z-index: 9999; /* Higher Z-index */
+            justify-content: center; 
+            align-items: center;
+        }
+        .modal-content {
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); /* Stronger shadow */
+            max-width: 600px;
+            position: relative;
+            background-color: var(--card-background); /* Ensure solid white background */
+            z-index: 10000;
+        }
+        .close-btn {
+            position: absolute; top: 15px; right: 25px; font-size: 30px; cursor: pointer; color: #777;
+        }
+        #detail-content p { border-bottom: 1px dashed #eeeeee; padding: 5px 0; }
+        #detail-content p strong { font-weight: 500; display: inline-block; width: 140px; }
+
+
+    </style>
+</head>
+<body onload="checkLogin()">
+
+    <div id="login-screen" class="modal">
+        <div id="login-box">
+            <h2>Portal Login</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <input type="text" id="username" placeholder="Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+                <p id="login-message"></p>
+            </form>
+        </div>
+    </div>
+    
+    <div id="main-content" style="display: none;">
+        <header>
+            <h1>🏥 Leprosy Patient Management Portal</h1>
+            <p>Record, Track, and Manage Patient Data</p>
+        </header>
+
+        <div class="container">
+            
+            <div id="patient-form" class="data-card">
+                <h2>➕ Add/Edit Patient Record</h2>
+                <form id="patient-form-details">
+                    <input type="hidden" id="patient-id">
+                    
+                    <div class="form-group">
+                        <label for="name">Patient Name:</label>
+                        <input type="text" id="name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mobile">Mobile Number:</label>
+                        <input type="number" id="mobile" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="aadhar">Aadhar Number:</label>
+                        <input type="number" id="aadhar" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dob">Date of Birth (DOB):</label>
+                        <input type="date" id="dob" required>
+                        <small id="age-display" style="font-weight: bold; color: var(--primary-color);"></small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Classification:</label>
+                        <div class="radio-group">
+                            <input type="radio" id="classification-pb" name="classification" value="PB" required>
+                            <label for="classification-pb">PB (Paucibacillary)</label>
+                            
+                            <input type="radio" id="classification-mb" name="classification" value="MB">
+                            <label for="classification-mb">MB (Multibacillary)</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Treatment Status:</label>
+                        <div class="radio-group">
+                            <input type="radio" id="status-ongoing" name="treatmentStatus" value="Ongoing" required>
+                            <label for="status-ongoing">Ongoing</label>
+                            
+                            <input type="radio" id="status-completed" name="treatmentStatus" value="Completed">
+                            <label for="status-completed">Completed</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address:</label>
+                        <textarea id="address" rows="3" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="file-upload">Upload Initial Report (PDF/Image):</label>
+                        <input type="file" id="file-upload" accept=".pdf,image/*">
+                        <small id="file-status"></small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Save Patient Data</button>
+                </form>
+            </div>
+
+            <div class="data-card" style="text-align: center;">
+                <h2>Access Records</h2>
+                <button class="btn btn-view btn-lg" id="toggle-records-btn" onclick="toggleRecordsView()">
+                    📁 Show All Patient Records
+                </button>
+            </div>
+
+
+            <div id="records-section" class="data-card">
+                <h2>📝 Patient Records</h2>
+                <button class="btn btn-primary" onclick="downloadSelectedPDF()">⬇️ Download Selected Records PDF</button>
+
+                <table id="patient-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all" title="Select All"></th>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Class.</th>
+                            <th>Status</th>
+                            <th>Age</th>
+                            <th>Aadhar No.</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patient-list">
+                        </tbody>
+                </table>
+            </div>
+
+        </div>
+        
+        <footer>
+            <p>Portal Managed By: <strong>ShahRukh Shaikh</strong></p>
+            <p>Post: Multi Purpose Health Worker (MPHW) | ID: DHSSDSM9903 | Office: P S Indapur</p>
+            <p>© 2025. All Rights Reserved.</p>
+        </footer>
+    </div>
+    <div id="detail-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeDetailModal()">&times;</span>
+            <h2>Patient Details: <span id="detail-patient-name"></span></h2>
+            <div id="detail-content">
+                </div>
+            <button onclick="printModalContent()" class="btn btn-view" style="width: auto;">🖨️ Print Details</button>
+            <a id="file-view-link" href="#" target="_blank" class="btn btn-edit" style="width: auto; margin-left: 5px; display: none;">View Uploaded File</a>
+        </div>
+    </div>
+
+
+    <script>
+        // --- JAVASCRIPT LOGIC ---
+
+        // --- 1. CONFIGURATION & LOGIN ---
+        const VALID_USERNAME = 'shahrukh'; 
+        const VALID_PASSWORD = 'mpdw@123'; 
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydqZCFEbmiqQd-h4OggxZCgZLITdsgLOpyRcua6jA7Kr5N1G5FxSMMnxzySvpYisyj/exec'; 
+
+        let patients = []; 
+        let isRecordsVisible = false;
+
+        function checkLogin() {
+            if (sessionStorage.getItem('isLoggedIn') !== 'true') {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('main-content').style.display = 'none';
+            } else {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                fetchPatientsToMemory(); 
+            }
+        }
+        
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('username').value;
+            const passwordInput = document.getElementById('password').value;
+            const messageDiv = document.getElementById('login-message');
+
+            if (usernameInput === VALID_USERNAME && passwordInput === VALID_PASSWORD) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                messageDiv.textContent = 'Login Successful!';
+                messageDiv.style.color = '#28a745';
+                setTimeout(checkLogin, 500);
+            } else {
+                messageDiv.textContent = 'Invalid Username or Password.';
+                messageDiv.style.color = '#dc3545';
+            }
+        });
+
+
+        // --- MAIN APP LOGIC ---
+
+        const formDetails = document.getElementById('patient-form-details');
+        const dobInput = document.getElementById('dob');
+        const ageDisplay = document.getElementById('age-display');
+        const fileUploadInput = document.getElementById('file-upload');
+        const recordsSection = document.getElementById('records-section');
+        const toggleRecordsBtn = document.getElementById('toggle-records-btn');
+        const patientList = document.getElementById('patient-list');
+        
+        // --- 2. DATA SYNC (Online / Local Storage) ---
+
+        async function sendDataToSheet(data) {
+             if (APPS_SCRIPT_URL.includes('YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE')) {
+                localStorage.setItem('leprosyPatients', JSON.stringify(patients));
+                return;
+            }
+            localStorage.setItem('leprosyPatients', JSON.stringify(patients));
+        }
+        
+        async function fetchPatientsToMemory() {
+            if (APPS_SCRIPT_URL.includes('YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE')) {
+                patients = JSON.parse(localStorage.getItem('leprosyPatients')) || [];
+                renderPatients();
+                return;
+            }
+            patients = JSON.parse(localStorage.getItem('leprosyPatients')) || [];
+            renderPatients();
+        }
+        
+        // --- 3. Utility Functions ---
+
+        function calculateAge(dobString) {
+            const birthDate = new Date(dobString);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        // --- 4. Render Table (In-Page) ---
+
+        function renderPatients() {
+            patientList.innerHTML = '';
+            patients.forEach(patient => {
+                const row = patientList.insertRow();
+                const age = calculateAge(patient.dob);
+                
+                row.innerHTML = `
+                    <td><input type="checkbox" class="patient-select" data-id="${patient.id}"></td>
+                    <td>${patient.id}</td>
+                    <td>${patient.name}</td>
+                    <td>${patient.classification || 'N/A'}</td>
+                    <td>${patient.treatmentStatus || 'N/A'}</td>
+                    <td>${age}</td>
+                    <td>${patient.aadhar}</td>
+                    <td>
+                        <button class="btn btn-view" onclick="viewPatientDetails('${patient.id}')">View Details</button>
+                        <button class="btn btn-edit" onclick="editPatient('${patient.id}')">Edit</button>
+                        <button class="btn btn-danger" onclick="deletePatient('${patient.id}')">Delete</button>
+                    </td>
+                `;
+            });
+            
+            document.getElementById('select-all').onclick = function() {
+                const checkboxes = document.querySelectorAll('.patient-select');
+                checkboxes.forEach(cb => cb.checked = this.checked);
+            };
+        }
+
+        // --- 5. Toggle View ---
+        
+        window.toggleRecordsView = async function() {
+            if (isRecordsVisible) {
+                recordsSection.style.display = 'none';
+                toggleRecordsBtn.textContent = '📁 Show All Patient Records';
+                isRecordsVisible = false;
+            } else {
+                await fetchPatientsToMemory(); 
+                recordsSection.style.display = 'block';
+                toggleRecordsBtn.textContent = '📂 Hide Patient Records';
+                isRecordsVisible = true;
+                recordsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+
+        // --- 6. Form Submission (Add/Edit) ---
+
+        formDetails.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('patient-id').value;
+            const name = document.getElementById('name').value;
+            const mobile = document.getElementById('mobile').value;
+            const aadhar = document.getElementById('aadhar').value;
+            const dob = document.getElementById('dob').value;
+            const address = document.getElementById('address').value;
+            
+            const classification = document.querySelector('input[name="classification"]:checked') ? document.querySelector('input[name="classification"]:checked').value : '';
+            const treatmentStatus = document.querySelector('input[name="treatmentStatus"]:checked') ? document.querySelector('input[name="treatmentStatus"]:checked').value : '';
+
+
+            const file = fileUploadInput.files[0];
+            let uploadedFileBase64 = null;
+            let uploadedFileName = null;
+
+            const reader = new FileReader();
+            
+            reader.onload = function(event) {
+                if (file) {
+                    uploadedFileBase64 = event.target.result;
+                    uploadedFileName = file.name;
+                } else if (id) {
+                    const existingPatient = patients.find(p => p.id === id);
+                    if (existingPatient) {
+                         uploadedFileBase64 = existingPatient.uploadedFile;
+                         uploadedFileName = existingPatient.uploadedFileName;
+                    }
+                }
+
+                const newPatient = {
+                    id: id || 'P' + Date.now(), 
+                    name,
+                    mobile,
+                    aadhar,
+                    dob,
+                    address,
+                    age: calculateAge(dob),
+                    classification,
+                    treatmentStatus,
+                    uploadedFile: uploadedFileBase64,
+                    uploadedFileName: uploadedFileName
+                };
+
+                if (id) {
+                    const index = patients.findIndex(p => p.id === id);
+                    if (index !== -1) {
+                        patients[index] = newPatient;
+                    }
+                } else {
+                    patients.push(newPatient);
+                }
+
+                sendDataToSheet(patients); 
+                alert(`Record ${id ? 'Updated' : 'Added'} for ${name}.`);
+                
+                formDetails.reset();
+                document.getElementById('patient-id').value = '';
+                document.getElementById('submit-btn').textContent = 'Save Patient Data';
+                ageDisplay.textContent = '';
+                document.getElementById('file-status').textContent = '';
+                fetchPatientsToMemory(); 
+            };
+
+            if (file) {
+                reader.readAsDataURL(file);
+            } else {
+                reader.onload(new Event('load')); 
+            }
+        });
+
+
+        // --- 7. ACTION FUNCTIONS (Edit, Delete, View Details) ---
+
+        window.editPatient = function(id) {
+            const patient = patients.find(p => p.id === id);
+            if (!patient) return;
+
+            document.getElementById('patient-id').value = patient.id;
+            document.getElementById('name').value = patient.name;
+            document.getElementById('mobile').value = patient.mobile;
+            document.getElementById('aadhar').value = patient.aadhar;
+            document.getElementById('dob').value = patient.dob;
+            document.getElementById('address').value = patient.address;
+            document.getElementById('submit-btn').textContent = 'Update Patient Data';
+            
+            if (patient.classification) {
+                document.querySelector(`input[name="classification"][value="${patient.classification}"]`).checked = true;
+            }
+            if (patient.treatmentStatus) {
+                document.querySelector(`input[name="treatmentStatus"][value="${patient.treatmentStatus}"]`).checked = true;
+            }
+
+            ageDisplay.textContent = ` (Age: ${calculateAge(patient.dob)} years)`;
+            document.getElementById('file-status').textContent = patient.uploadedFileName ? `Current File: ${patient.uploadedFileName}` : 'No file uploaded.';
+
+            document.getElementById('patient-form').scrollIntoView({ behavior: 'smooth' });
+        };
+
+        window.deletePatient = function(id) {
+            if (confirm('Are you sure you want to delete this record?')) {
+                patients = patients.filter(p => p.id !== id);
+                sendDataToSheet(patients); 
+                fetchPatientsToMemory(); 
+            }
+        };
+        
+        // FIX: In-Page Modal for viewing details
+        window.viewPatientDetails = function(id) {
+            const patient = patients.find(p => p.id === id);
+            if (!patient) return alert('Patient details not found.');
+
+            const age = calculateAge(patient.dob);
+
+            document.getElementById('detail-patient-name').textContent = patient.name;
+            const content = document.getElementById('detail-content');
+            
+            content.innerHTML = `
+                <p><strong>Patient ID:</strong> ${patient.id}</p>
+                <p><strong>Classification:</strong> ${patient.classification || 'N/A'}</p>
+                <p><strong>Treatment Status:</strong> ${patient.treatmentStatus || 'N/A'}</p>
+                <p><strong>Age:</strong> ${age} years</p>
+                <p><strong>DOB:</strong> ${patient.dob}</p>
+                <p><strong>Aadhar:</strong> ${patient.aadhar}</p>
+                <p><strong>Mobile:</strong> ${patient.mobile}</p>
+                <p><strong>Address:</strong> ${patient.address}</p>
+            `;
+            
+            const fileLink = document.getElementById('file-view-link');
+            if (patient.uploadedFile) {
+                fileLink.href = patient.uploadedFile;
+                fileLink.textContent = `View Uploaded File (${patient.uploadedFileName.split('.').pop().toUpperCase()})`;
+                fileLink.style.display = 'inline-block';
+            } else {
+                fileLink.style.display = 'none';
+            }
+
+            document.getElementById('detail-modal').style.display = 'flex';
+        };
+
+        window.closeDetailModal = function() {
+            document.getElementById('detail-modal').style.display = 'none';
+        };
+
+        // FIX: Isolated content for printing to fix printing issues
+        window.printModalContent = function() {
+            const printContent = document.getElementById('detail-modal').querySelector('.modal-content').innerHTML;
+            
+            const originalContent = document.body.innerHTML;
+            
+            // Create a temporary new window for printing the modal content only
+            const printWindow = window.open('', '_blank');
+            
+            printWindow.document.write('<html><head><title>Print Details</title>');
+            // Copy relevant styles for clean printing
+            printWindow.document.write('<style>');
+            printWindow.document.write('body { font-family: "Roboto", sans-serif; margin: 20px; color: #34495e; }');
+            printWindow.document.write('.modal-content { border: 1px solid #ccc; padding: 20px; box-shadow: none; background: white; }');
+            printWindow.document.write('p strong { display: inline-block; width: 140px; font-weight: 500; }');
+            printWindow.document.write('h2 { color: #3f51b5; border-bottom: 2px solid #3f51b5; padding-bottom: 5px; }');
+            printWindow.document.write('@media print { .btn, .close-btn, a { display: none; } p { margin: 5px 0; } }');
+            printWindow.document.write('</style>');
+            printWindow.document.write('</head><body>');
+            
+            // Write only the modal content
+            printWindow.document.write('<div class="modal-content">' + printContent + '</div>');
+            
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            
+            // Give browser time to render content before printing
+            printWindow.onload = function() {
+                printWindow.print();
+                printWindow.close();
+            };
+        };
+        
+        // --- 8. PDF DOWNLOAD FUNCTION ---
+
+        window.downloadSelectedPDF = function() {
+            const selectedIds = Array.from(document.querySelectorAll('.patient-select:checked'))
+                                     .map(cb => cb.getAttribute('data-id'));
+            
+            if (selectedIds.length === 0) {
+                alert("Please select at least one patient record to download.");
+                return;
+            }
+            
+            const selectedPatients = patients.filter(p => selectedIds.includes(p.id));
+            const doc = new window.jspdf.jsPDF();
+            let pageCount = 0;
+            
+            selectedPatients.forEach(p => {
+                const age = calculateAge(p.dob);
+                if (pageCount > 0) doc.addPage();
+                pageCount++;
+                
+                let y = 20;
+                doc.setFontSize(18);
+                doc.text(`Leprosy Patient Record`, 10, y);
+                y += 10;
+                doc.line(10, y, 200, y); 
+                y += 10;
+                
+                doc.setFontSize(12);
+                doc.text(`Patient ID: ${p.id}`, 10, y); y += 8;
+                doc.text(`Name: ${p.name}`, 10, y); y += 8; 
+                doc.text(`Classification: ${p.classification || 'N/A'}`, 10, y); y += 8;
+                doc.text(`Treatment Status: ${p.treatmentStatus || 'N/A'}`, 10, y); y += 8;
+                doc.text(`DOB: ${p.dob} (Age: ${age} years)`, 10, y); y += 8;
+                doc.text(`Aadhar Number: ${p.aadhar}`, 10, y); y += 8;
+                doc.text(`Mobile Number: ${p.mobile}`, 10, y); y += 8;
+                doc.text(`Address: ${p.address}`, 10, y); y += 8;
+                doc.text(`Initial Report File: ${p.uploadedFileName || 'N/A'}`, 10, y); 
+                
+                doc.setFontSize(8);
+                doc.text(`Page ${pageCount} of ${selectedPatients.length}`, 190, 290, null, null, 'right');
+            });
+
+            doc.save(`Selected_Patient_Records_${selectedIds.length}_Records.pdf`);
+        };
+
+        // --- 9. Event Listeners & Initialization ---
+
+        dobInput.addEventListener('input', function() {
+            if (this.value) {
+                const age = calculateAge(this.value);
+                ageDisplay.textContent = ` (Age: ${age} years)`;
+            } else {
+                ageDisplay.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
